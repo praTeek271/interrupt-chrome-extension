@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interrupt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0e0e0f;
+      --surface: #18181b;
+      --surface2:#1f1f23;
+      --border:  #2a2a2f;
+      --accent:  #ef9f27;
+      --text:    #e8e6df;
+      --muted:   #6b6966;
+      --danger:  #e05252;
+      --success: #4caf7d;
+      --radius:  8px;
+    }
+
+    body {
+      width: 380px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .logo span { color: var(--muted); font-weight: 400; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 6px var(--success);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .status-dot.off {
+      background: var(--danger);
+      box-shadow: 0 0 6px var(--danger);
+    }
+
+    /* ── Body ── */
+    .body { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+
+    .label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    /* ── Sites list ── */
+    .sites-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .sites-list::-webkit-scrollbar { width: 3px; }
+    .sites-list::-webkit-scrollbar-track { background: transparent; }
+    .sites-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .empty-state {
+      text-align: center; color: var(--muted);
+      font-size: 12px; padding: 20px 0; font-style: italic;
+    }
+
+    /* ── Site card ── */
+    .site-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.15s;
+    }
+    .site-card:hover { border-color: #3a3a40; }
+    .site-card.error-card { border-color: var(--danger) !important; }
+
+    .site-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .site-domain {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--text);
+    }
+    .remove-btn {
+      background: none; border: none;
+      color: var(--muted); cursor: pointer;
+      padding: 2px 5px; border-radius: 4px;
+      font-size: 13px; line-height: 1;
+      transition: color 0.15s, background 0.15s;
+    }
+    .remove-btn:hover { color: var(--danger); background: rgba(224,82,82,0.1); }
+
+    /* Per-site redirect row */
+    .site-redirect-row { display: flex; flex-direction: column; gap: 5px; }
+
+    .dropdown-wrapper { position: relative; }
+    select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      padding: 7px 28px 7px 10px;
+      appearance: none;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    select:focus { border-color: var(--accent); }
+    select.none-selected { color: var(--muted); }
+    .dropdown-arrow {
+      position: absolute; right: 8px; top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none; color: var(--muted); font-size: 9px;
+    }
+
+    .site-custom-input { display: none; }
+    .site-custom-input.visible { display: block; }
+
+    /* ── Inputs ── */
+    input[type="text"], input[type="url"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input::placeholder { color: var(--muted); }
+    input:focus { border-color: var(--accent); }
+
+    /* ── Add section ── */
+    .add-section { display: flex; flex-direction: column; gap: 6px; }
+    .add-row { display: flex; gap: 6px; }
+    .add-row input { flex: 1; }
+
+    .current-site-btn {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      padding: 7px 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: color 0.15s, border-color 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .current-site-btn:hover { color: var(--text); border-color: var(--accent); }
+    .current-site-btn.unavailable { opacity: 0.4; cursor: default; pointer-events: none; }
+    .domain-preview {
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      border: none; border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; padding: 8px 14px;
+      transition: opacity 0.15s, transform 0.1s, background 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-accent { background: var(--accent); color: #0e0e0f; }
+    .btn-accent:hover { opacity: 0.88; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    /* ── Save bar ── */
+    .save-bar {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 11px 18px 14px;
+      border-top: 1px solid var(--border);
+      gap: 10px;
+    }
+    .save-feedback {
+      font-size: 12px; color: var(--success);
+      opacity: 0; transition: opacity 0.3s;
+      font-family: 'Space Mono', monospace;
+      flex: 1;
+    }
+    .save-feedback.visible { opacity: 1; }
+    .save-feedback.is-error { color: var(--danger); }
+
+    .btn-save {
+      background: var(--accent); color: #0e0e0f;
+      font-weight: 700; padding: 9px 20px;
+      flex-shrink: 0;
+    }
+    .btn-save.btn-error { background: var(--danger); color: #fff; }
+    .btn-save:hover { opacity: 0.88; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">interrupt<span>.ext</span></div>
+    <div class="status-dot off" id="status-dot"></div>
+  </div>
+
+  <div class="body">
+    <div>
+      <div class="label">Blocked sites</div>
+      <div class="sites-list" id="sites-list">
+        <div class="empty-state" id="empty-state">No sites blocked yet.</div>
+      </div>
+    </div>
+
+    <div class="add-section">
+      <div class="add-row">
+        <input type="text" id="new-site" placeholder="e.g. reddit.com" />
+        <button class="btn btn-accent btn-sm" id="add-btn">Add</button>
+      </div>
+      <button class="current-site-btn unavailable" id="current-site-btn">
+        + Block current site &nbsp;<span class="domain-preview" id="current-domain">detecting...</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="save-bar">
+    <span class="save-feedback" id="save-feedback"></span>
+    <button class="btn btn-save" id="save-btn">Save &amp; Apply</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
